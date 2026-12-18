@@ -1,0 +1,41 @@
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Custom slim scrollbar untuk log aktivitas */
+#activity-log-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+#activity-log-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#activity-log-list::-webkit-scrollbar-thumb {
+  background: #343734;
+  border-radius: 9999px;
+}
+
+#activity-log-list::-webkit-scrollbar-thumb:hover {
+  background: #555955;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .transition-colors,
+  .transition-transform,
+  .transition-all {
+    transition: none !important;
+  }
+}

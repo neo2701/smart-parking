@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "author": "Smart Parking Project",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 60,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "board-ssd1306",
+      "id": "oled",
+      "top": -130,
+      "left": -15,
+      "attrs": { "i2cAddress": "0x3c" }
+    },
+    {
+      "type": "wokwi-hc-sr04",
+      "id": "us1",
+      "top": -150,
+      "left": 230,
+      "attrs": { "distance": "30" }
+    },
+    {
+      "type": "wokwi-hc-sr04",
+      "id": "us2",
+      "top": 0,
+      "left": 230,
+      "attrs": { "distance": "30" }
+    },
+    {
+      "type": "wokwi-hc-sr04",
+      "id": "us3",
+      "top": 150,
+      "left": 230,
+      "attrs": { "distance": "30" }
+    },
+    {
+      "type": "wokwi-servo",
+      "id": "servoIn",
+      "top": -40,
+      "left": -250,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-servo",
+      "id": "servoExit",
+      "top": 120,
+      "left": -250,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "irIn",
+      "top": 270,
+      "left": -190,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "irExit",
+      "top": 270,
+      "left": -70,
+      "attrs": {}
+    }
+  ],
+  "connections": [
+    [ "oled:GND", "esp:GND.2", "black", [ "v-10", "h-40", "v200" ] ],
+    [ "oled:VCC", "esp:3V3", "red", [ "v-20", "h-60", "v220" ] ],
+    [ "oled:SCL", "esp:19", "yellow", [ "v10", "h55", "v140" ] ],
+    [ "oled:SDA", "esp:21", "cyan", [ "v20", "h45", "v110" ] ],
+
+    [ "us1:VCC", "esp:5V", "red", [ "v20", "h-120", "v240" ] ],
+    [ "us1:GND", "esp:GND.1", "black", [ "v30", "h-110", "v210" ] ],
+    [ "us1:TRIG", "esp:18", "orange", [ "v40", "h-90", "v110" ] ],
+    [ "us1:ECHO", "esp:34", "green", [ "v50", "h-150", "v70" ] ],
+
+    [ "us2:VCC", "esp:5V", "red", [ "v20", "h-130", "v100" ] ],
+    [ "us2:GND", "esp:GND.1", "black", [ "v30", "h-120", "v60" ] ],
+    [ "us2:TRIG", "esp:17", "orange", [ "v40", "h-90", "v30" ] ],
+    [ "us2:ECHO", "esp:35", "green", [ "v50", "h-160", "v-70" ] ],
+
+    [ "us3:VCC", "esp:5V", "red", [ "v20", "h-130", "v-50" ] ],
+    [ "us3:GND", "esp:GND.1", "black", [ "v30", "h-120", "v-90" ] ],
+    [ "us3:TRIG", "esp:16", "orange", [ "v40", "h-90", "v-90" ] ],
+    [ "us3:ECHO", "esp:32", "green", [ "v50", "h-160", "v-170" ] ],
+
+    [ "servoIn:GND", "esp:GND.3", "black", [ "h20", "v140" ] ],
+    [ "servoIn:V+", "esp:5V", "red", [ "h30", "v220" ] ],
+    [ "servoIn:PWM", "esp:22", "purple", [ "h40", "v80" ] ],
+
+    [ "servoExit:GND", "esp:GND.3", "black", [ "h20", "v-20" ] ],
+    [ "servoExit:V+", "esp:5V", "red", [ "h30", "v60" ] ],
+    [ "servoExit:PWM", "esp:23", "blue", [ "h40", "v-90" ] ],
+
+    [ "irIn:1", "esp:3V3", "red", [ "v20", "h120", "v-140" ] ],
+    [ "irIn:2", "esp:33", "gold", [ "v-40", "h110", "v-130" ] ],
+    [ "irIn:3", "esp:GND.1", "black", [ "v30", "h100", "v-200" ] ],
+
+    [ "irExit:1", "esp:3V3", "red", [ "v20", "h10", "v-140" ] ],
+    [ "irExit:2", "esp:27", "gold", [ "v-30", "h15", "v-110" ] ],
+    [ "irExit:3", "esp:GND.1", "black", [ "v30", "h-5", "v-200" ] ]
+  ],
+  "dependencies": {}
+}

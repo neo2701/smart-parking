@@ -1,0 +1,29 @@
+# Node.js / Server
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Environment files
+.env
+.env.*
+
+# Arduino / ESP32 / PlatformIO build outputs
+build/
+.pio/
+*.bin
+*.elf
+*.hex
+*.map
+
+# Logs
+*.log
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/

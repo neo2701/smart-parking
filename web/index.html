@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Parking Monitor</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    /** @type {import('tailwindcss').Config} */
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'canvas-backdrop': '#101110',
+            'success': '#68A378',
+            'on-success': '#0D1A11',
+            'success-container': '#1C2E21',
+            'on-success-container': '#C8EBD2',
+            'warning': '#C89B54',
+            'on-warning': '#241907',
+            'warning-container': '#2F2516',
+            'on-warning-container': '#F5DCA8',
+            'dark-primary': '#8AB897',
+            'dark-on-primary': '#0E1A12',
+            'dark-primary-container': '#2A4032',
+            'dark-on-primary-container': '#E2F2E6',
+            'dark-primary-tint': '#202E25',
+            'dark-on-primary-tint': '#D4EBDC',
+            'dark-secondary': '#AEB4AC',
+            'dark-on-secondary': '#161716',
+            'dark-secondary-container': '#272927',
+            'dark-on-secondary-container': '#E5E8E4',
+            'dark-error': '#E08981',
+            'dark-on-error': '#2B100E',
+            'dark-error-container': '#381D1B',
+            'dark-on-error-container': '#FAD0CB',
+            'dark-surface': '#161716',
+            'dark-surface-container-lowest': '#121312',
+            'dark-surface-container-low': '#1D1F1D',
+            'dark-surface-container': '#242624',
+            'dark-surface-container-high': '#2C2F2C',
+            'dark-surface-container-highest': '#373A37',
+            'dark-on-surface': '#F4F6F3',
+            'dark-on-surface-variant': '#C8CEC6',
+            'dark-outline': '#AEB4AC',
+            'dark-outline-variant': '#343734',
+          },
+          borderRadius: {
+            'sm': '6px',
+            'DEFAULT': '8px',
+            'md': '8px',
+            'lg': '12px',
+            'xl': '12px',
+            '2xl': '16px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'gutter-xl': '32px',
+          },
+          fontFamily: {
+            'display': ['"Mulish"', 'system-ui', 'sans-serif'],
+            'headline': ['"Mulish"', 'system-ui', 'sans-serif'],
+            'title': ['"Mulish"', 'system-ui', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'system-ui', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'system-ui', 'sans-serif'],
+            'mono': ['"Source Code Pro"', 'ui-monospace', 'monospace'],
+          },
+          fontSize: {
+            'display-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.2px', fontWeight: '500' }],
+            'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.2px', fontWeight: '500' }],
+            'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.1px', fontWeight: '500' }],
+            'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+            'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+            'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+            'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+            'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+            'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+            'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+          },
+          transitionDuration: {
+            'state-change': '150ms',
+            'gate-arm': '200ms',
+          },
+          transitionTimingFunction: {
+            'state-change': 'ease-out',
+            'gate-arm': 'cubic-bezier(0.2, 0, 0, 1)',
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="bg-canvas-backdrop text-dark-on-surface font-body antialiased">
+  <div class="min-h-screen w-full p-gutter-md lg:p-gutter-lg flex items-start justify-center">
+    <!-- Main Utilitarian Console Shell -->
+    <div class="w-full max-w-[1220px] bg-dark-surface rounded-lg border border-dark-outline-variant p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md lg:gap-gutter-lg">
+
+      <!-- 1. Header & Connection Health -->
+      <header class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-dark-outline-variant">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-md bg-dark-surface-container border border-dark-outline-variant flex items-center justify-center text-dark-primary shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">local_parking</span>
+          </div>
+          <div>
+            <h1 class="font-headline text-headline-md sm:text-headline-lg text-dark-on-surface text-balance">Smart Parking Monitor</h1>
+            <p class="font-body text-body-sm text-dark-on-surface-variant">Pemantauan slot parkir &amp; gerbang ESP32 secara real-time</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <!-- Status Perangkat ESP32 -->
+          <div class="flex items-center gap-gutter-sm bg-dark-surface-container-low px-3 py-1.5 rounded-md border border-dark-outline-variant">
+            <span class="font-label text-label-sm text-dark-on-surface-variant">Perangkat IoT</span>
+            <span id="iot-status-badge" role="status" aria-live="polite" class="inline-flex items-center gap-2 px-2 py-1 rounded-sm bg-warning-container text-on-warning-container transition-colors duration-state-change ease-state-change">
+              <span id="iot-status-dot" class="w-2 h-2 rounded-full bg-warning" aria-hidden="true"></span>
+              <span id="iot-status-text" class="font-label text-label-sm">Menunggu</span>
+            </span>
+          </div>
+
+          <!-- Status Koneksi WebSocket -->
+          <div class="flex items-center gap-gutter-sm bg-dark-surface-container-low px-3 py-1.5 rounded-md border border-dark-outline-variant">
+            <span class="font-label text-label-sm text-dark-on-surface-variant">Aliran Data</span>
+            <span id="stream-status-badge" role="status" aria-live="polite" class="inline-flex items-center gap-2 px-2 py-1 rounded-sm bg-dark-surface-container text-dark-on-surface transition-colors duration-state-change ease-state-change">
+              <span id="stream-status-dot" class="w-2 h-2 rounded-full bg-warning" aria-hidden="true"></span>
+              <span id="stream-status-text" class="font-label text-label-sm">Menghubungkan</span>
+            </span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Conditional Full Alert Banner -->
+      <div id="full-alert-banner" role="alert" hidden class="flex flex-wrap items-center justify-between gap-gutter-sm px-gutter-md py-3 rounded-md bg-dark-error-container text-dark-on-error-container border border-dark-error/40">
+        <div class="flex items-center gap-3">
+          <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">warning</span>
+          <span class="font-label text-label-lg">Parkir penuh — gerbang masuk menolak kendaraan baru</span>
+        </div>
+        <span id="full-alert-count" class="font-mono text-mono-sm tabular-nums">0 / 3 tersedia</span>
+      </div>
+
+      <!-- Main 12-Column Grid -->
+      <main class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md lg:gap-gutter-lg items-stretch">
+
+        <!-- Left 8 Columns: Live Parking Area Floorplan + Telemetry Strip -->
+        <section class="lg:col-span-8 flex flex-col gap-gutter-md">
+
+          <!-- Live Parking Area Floorplan -->
+          <article class="bg-dark-surface-container-low rounded-lg p-gutter-md lg:p-gutter-lg border border-dark-outline-variant flex flex-col gap-gutter-md flex-1">
+            <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div>
+                <h2 class="font-headline text-headline-md text-dark-on-surface">Denah Area Parkir Langsung</h2>
+                <p class="font-body text-body-sm text-dark-on-surface-variant">Tampak atas sensor ultrasonik &amp; status palang gerbang</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-gutter-md">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-dark-on-surface-variant">Tersedia</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-dark-primary" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-dark-on-surface-variant">Terisi</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-dark-error" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-dark-on-surface-variant">Error / Ditolak</span>
+                </div>
+              </div>
+            </header>
+
+            <!-- Concrete Deck Floorplan Surface -->
+            <div class="bg-dark-surface-container-lowest rounded-md p-gutter-sm sm:p-gutter-md border border-dark-outline-variant flex flex-col gap-gutter-sm sm:gap-gutter-md">
+
+              <!-- Top Row: 3 Parking Bays -->
+              <div id="bays-grid" class="grid grid-cols-3 gap-gutter-sm sm:gap-gutter-md items-stretch">
+                <!-- Slot 1..3 dirender & diupdate oleh app.js -->
+              </div>
+
+              <!-- Painted Asphalt Driving Aisle -->
+              <div class="flex items-center justify-between px-gutter-sm sm:px-gutter-md py-2 rounded-sm bg-dark-surface-container-high text-dark-on-surface-variant">
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+                  <span class="font-label text-label-sm">Jalur Manuver Kendaraan</span>
+                </div>
+                <div class="hidden sm:flex items-center gap-4" aria-hidden="true">
+                  <span class="w-8 h-1 rounded-full bg-dark-outline-variant"></span>
+                  <span class="w-8 h-1 rounded-full bg-dark-outline-variant"></span>
+                  <span class="w-8 h-1 rounded-full bg-dark-outline-variant"></span>
+                </div>
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+              </div>
+
+              <!-- Bottom Row: Entrance Lane & Exit Lane with Pivoted Barrier Arms -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm sm:gap-gutter-md">
+
+                <!-- Entrance Lane ("Gerbang Masuk") -->
+                <div class="bg-dark-surface-container rounded-sm p-3 sm:p-gutter-md border border-dark-outline-variant flex items-center justify-between gap-gutter-sm">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-sm bg-dark-surface-container-high flex items-center justify-center text-dark-on-surface-variant shrink-0">
+                      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">login</span>
+                    </div>
+                    <div class="min-w-0">
+                      <h3 class="font-title text-title-md text-dark-on-surface whitespace-nowrap">Gerbang Masuk</h3>
+                      <span id="entry-gate-badge" class="inline-flex items-center mt-1 px-2 py-1 rounded-sm bg-warning-container text-on-warning-container font-label text-label-sm">Tertutup</span>
+                    </div>
+                  </div>
+
+                  <!-- Articulated Barrier Arm -->
+                  <div class="flex items-center gap-2 shrink-0 pr-1" aria-label="Visual palang gerbang masuk">
+                    <div class="w-3 h-7 rounded-sm bg-dark-surface-container-highest flex items-center justify-center">
+                      <span class="w-1 h-1 rounded-full bg-dark-on-surface"></span>
+                    </div>
+                    <div id="entry-gate-arm" class="w-12 h-2 rounded-full bg-warning transition-transform duration-gate-arm ease-gate-arm origin-left"></div>
+                  </div>
+                </div>
+
+                <!-- Exit Lane ("Gerbang Keluar") -->
+                <div class="bg-dark-surface-container rounded-sm p-3 sm:p-gutter-md border border-dark-outline-variant flex items-center justify-between gap-gutter-sm">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-sm bg-dark-surface-container-high flex items-center justify-center text-dark-on-surface-variant shrink-0">
+                      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+                    </div>
+                    <div class="min-w-0">
+                      <h3 class="font-title text-title-md text-dark-on-surface whitespace-nowrap">Gerbang Keluar</h3>
+                      <span id="exit-gate-badge" class="inline-flex items-center mt-1 px-2 py-1 rounded-sm bg-warning-container text-on-warning-container font-label text-label-sm">Tertutup</span>
+                    </div>
+                  </div>
+
+                  <!-- Articulated Barrier Arm -->
+                  <div class="flex items-center gap-2 shrink-0 pr-1" aria-label="Visual palang gerbang keluar">
+                    <div class="w-3 h-7 rounded-sm bg-dark-surface-container-highest flex items-center justify-center">
+                      <span class="w-1 h-1 rounded-full bg-dark-on-surface"></span>
+                    </div>
+                    <div id="exit-gate-arm" class="w-12 h-2 rounded-full bg-warning transition-transform duration-gate-arm ease-gate-arm origin-left"></div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </article>
+
+          <!-- Device Telemetry Metadata Strip -->
+          <section aria-label="Telemetri Perangkat ESP32" class="bg-dark-surface-container-low rounded-lg px-gutter-md lg:px-gutter-lg py-gutter-md border border-dark-outline-variant grid grid-cols-2 sm:grid-cols-3 gap-gutter-md items-center">
+            <div class="col-span-2 sm:col-span-1 flex items-center gap-3 pb-2 sm:pb-0 border-b sm:border-b-0 border-dark-outline-variant">
+              <span class="material-symbols-outlined text-dark-on-surface-variant text-[18px]" aria-hidden="true">memory</span>
+              <div>
+                <p class="font-label text-label-sm text-dark-on-surface-variant">Device ID</p>
+                <p id="telemetry-device-id" class="font-mono text-mono-md text-dark-on-surface">esp32-parking-01</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3 sm:border-l sm:border-dark-outline-variant sm:pl-gutter-md">
+              <span class="material-symbols-outlined text-dark-on-surface-variant text-[18px]" aria-hidden="true">schedule</span>
+              <div>
+                <p class="font-label text-label-sm text-dark-on-surface-variant">Uptime ESP32</p>
+                <p id="telemetry-uptime" class="font-mono text-mono-md text-dark-on-surface tabular-nums">--:--:--</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3 border-l border-dark-outline-variant pl-gutter-md">
+              <span class="material-symbols-outlined text-dark-on-surface-variant text-[18px]" aria-hidden="true">update</span>
+              <div>
+                <p class="font-label text-label-sm text-dark-on-surface-variant">Pembaruan Terakhir</p>
+                <p id="telemetry-last-update" class="font-mono text-mono-md text-dark-on-surface tabular-nums">--:--:--</p>
+              </div>
+            </div>
+          </section>
+
+        </section>
+
+        <!-- Right 4 Columns: Capacity Summary + Real-Time Activity Log -->
+        <aside class="lg:col-span-4 flex flex-col gap-gutter-md">
+
+          <!-- Capacity Summary Card -->
+          <article class="bg-dark-surface-container-low rounded-lg p-gutter-md lg:p-gutter-lg border border-dark-outline-variant flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <div>
+                <h2 class="font-title text-title-md text-dark-on-surface">Kapasitas Parkir</h2>
+                <p class="font-body text-body-sm text-dark-on-surface-variant">Ringkasan ketersediaan saat ini</p>
+              </div>
+              <div class="w-9 h-9 rounded-sm bg-dark-surface-container flex items-center justify-center text-dark-on-surface-variant shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">directions_car</span>
+              </div>
+            </header>
+
+            <div class="flex items-baseline gap-2">
+              <span id="capacity-count" class="font-display text-display-lg-mobile sm:text-display-lg text-dark-on-surface tabular-nums">3 / 3</span>
+              <span class="font-body text-body-md text-dark-on-surface-variant">slot tersedia</span>
+            </div>
+
+            <!-- Occupancy Bar -->
+            <div class="w-full h-2 rounded-full bg-dark-surface-container-highest overflow-hidden flex">
+              <div id="capacity-bar" class="h-full bg-dark-primary rounded-full transition-all duration-state-change" style="width: 0%;"></div>
+            </div>
+          </article>
+
+          <!-- Real-Time Activity Log Panel -->
+          <article class="bg-dark-surface-container-low rounded-lg p-gutter-md lg:p-gutter-lg border border-dark-outline-variant flex flex-col gap-gutter-md flex-1">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <div>
+                <h2 class="font-title text-title-md text-dark-on-surface">Log Aktivitas</h2>
+                <p class="font-body text-body-sm text-dark-on-surface-variant">Riwayat peristiwa sensor &amp; gerbang</p>
+              </div>
+              <button id="clear-log-btn" type="button" class="inline-flex items-center justify-center px-3 py-1 rounded-sm bg-dark-surface-container text-dark-on-surface border border-dark-outline-variant hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary">
+                <span class="font-label text-label-md">Bersihkan</span>
+              </button>
+            </header>
+
+            <!-- Chronological Live Feed -->
+            <ul id="activity-log-list" hidden class="flex flex-col gap-gutter-sm max-h-[430px] overflow-y-auto pr-1"></ul>
+
+            <!-- Empty / Waiting State Hint -->
+            <div id="activity-log-empty" class="flex-1 flex flex-col items-center justify-center text-center p-gutter-lg rounded-sm bg-dark-surface-container gap-gutter-sm min-h-[200px]">
+              <span class="material-symbols-outlined text-dark-on-surface-variant text-[20px]" aria-hidden="true">sensors</span>
+              <p class="font-body text-body-sm text-dark-on-surface-variant text-pretty">Belum ada data aktivitas. Menunggu pembaruan telemetri dari perangkat ESP32...</p>
+              <code id="esp-endpoint-hint" class="font-mono text-mono-sm text-dark-on-surface bg-dark-surface-container-lowest px-2.5 py-1 rounded-sm border border-dark-outline-variant break-all">ws://localhost:3000/ws/esp32</code>
+            </div>
+          </article>
+
+        </aside>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
