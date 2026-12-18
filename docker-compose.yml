@@ -6,8 +6,8 @@ services:
     container_name: smart-parking-server
     restart: unless-stopped
     ports:
-      - "${PORT:-3000}:3000"
+      - "${HOST_PORT:-3000}:3000"
     environment:
       NODE_ENV: production
-      PORT: 3000
+      PORT: 3000   # Port internal container (tetap 3000; ubah port luar via HOST_PORT atau sisi kiri ports)
       TZ: Asia/Jakarta

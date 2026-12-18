@@ -8,7 +8,8 @@
 enum GateState {
   GATE_CLOSED,
   GATE_OPEN,
-  GATE_CLOSING_WAIT
+  GATE_CLOSING_WAIT,
+  GATE_MANUAL_OPEN
 };
 
 class GateController {
@@ -20,7 +21,7 @@ public:
     servoExit.attach(SERVO_EXIT_PIN, 500, 2400);
 
     servoIn.write(GATE_CLOSED_ANGLE);
-    servoExit.write(GATE_CLOSED_ANGLE);
+    servoExit.write(GATE2_CLOSED_ANGLE);
 
     entryState = GATE_CLOSED;
     exitState = GATE_CLOSED;
@@ -30,9 +31,49 @@ public:
     exitClearSince = 0;
 
     fullDenied = false;
+    entryWaitIrClear = false;
+    exitWaitIrClear = false;
     lastFullDenyEventMs = 0;
     stateChanged = false;
     pendingEvent = "";
+  }
+
+  void setEntryManual(bool open, bool entryIrBlocked) {
+    applyManualCommand(
+      servoIn,
+      entryState,
+      entryWaitIrClear,
+      open,
+      entryIrBlocked,
+      GATE_OPEN_ANGLE,
+      GATE_CLOSED_ANGLE,
+      "ENTRY_MANUAL_OPENED",
+      "ENTRY_MANUAL_CLOSED",
+      true
+    );
+  }
+
+  void setExitManual(bool open, bool exitIrBlocked) {
+    applyManualCommand(
+      servoExit,
+      exitState,
+      exitWaitIrClear,
+      open,
+      exitIrBlocked,
+      GATE2_OPEN_ANGLE,
+      GATE2_CLOSED_ANGLE,
+      "EXIT_MANUAL_OPENED",
+      "EXIT_MANUAL_CLOSED",
+      false
+    );
+  }
+
+  bool isEntryManual() const {
+    return entryState == GATE_MANUAL_OPEN;
+  }
+
+  bool isExitManual() const {
+    return exitState == GATE_MANUAL_OPEN;
   }
 
   void update(unsigned long now, bool entryIrBlocked, bool exitIrBlocked, int availableSlots) {
@@ -77,11 +118,49 @@ private:
   unsigned long exitClearSince;
 
   bool fullDenied;
+  bool entryWaitIrClear;
+  bool exitWaitIrClear;
   unsigned long lastFullDenyEventMs;
   bool stateChanged;
   const char* pendingEvent;
 
+  void applyManualCommand(
+    Servo& servo,
+    GateState& state,
+    bool& waitIrClear,
+    bool open,
+    bool irBlocked,
+    int openAngle,
+    int closedAngle,
+    const char* openEvt,
+    const char* closeEvt,
+    bool isEntryGate
+  ) {
+    if (open) {
+      servo.write(openAngle);
+      state = GATE_MANUAL_OPEN;
+      waitIrClear = false;
+      if (isEntryGate && fullDenied) fullDenied = false;
+      stateChanged = true;
+      pendingEvent = openEvt;
+    } else if (state != GATE_CLOSED) {
+      servo.write(closedAngle);
+      state = GATE_CLOSED;
+      waitIrClear = irBlocked;
+      stateChanged = true;
+      pendingEvent = closeEvt;
+    }
+  }
+
   void updateEntryGate(unsigned long now, bool irBlocked, int availableSlots) {
+    if (entryWaitIrClear) {
+      if (!irBlocked) {
+        entryWaitIrClear = false;
+      } else if (entryState == GATE_CLOSED) {
+        return;
+      }
+    }
+
     switch (entryState) {
       case GATE_CLOSED:
         if (irBlocked) {
@@ -129,14 +208,26 @@ private:
           pendingEvent = "ENTRY_CLOSED";
         }
         break;
+
+      case GATE_MANUAL_OPEN:
+        // Tetap terbuka sampai ditutup manual dari web
+        break;
     }
   }
 
   void updateExitGate(unsigned long now, bool irBlocked) {
+    if (exitWaitIrClear) {
+      if (!irBlocked) {
+        exitWaitIrClear = false;
+      } else if (exitState == GATE_CLOSED) {
+        return;
+      }
+    }
+
     switch (exitState) {
       case GATE_CLOSED:
         if (irBlocked) {
-          servoExit.write(GATE_OPEN_ANGLE);
+          servoExit.write(GATE2_OPEN_ANGLE);
           exitState = GATE_OPEN;
           exitOpenedAt = now;
           stateChanged = true;
@@ -155,11 +246,15 @@ private:
         if (irBlocked) {
           exitState = GATE_OPEN;
         } else if (now - exitClearSince >= GATE_CLOSE_DELAY_MS) {
-          servoExit.write(GATE_CLOSED_ANGLE);
+          servoExit.write(GATE2_CLOSED_ANGLE);
           exitState = GATE_CLOSED;
           stateChanged = true;
           pendingEvent = "EXIT_CLOSED";
         }
+        break;
+
+      case GATE_MANUAL_OPEN:
+        // Tetap terbuka sampai ditutup manual dari web
         break;
     }
   }

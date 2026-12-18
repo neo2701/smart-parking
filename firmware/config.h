@@ -8,24 +8,26 @@
 
 // IP laptop/server atau domain Cloudflare Tunnel (tanpa http:// atau wss://)
 #define WS_HOST                 "iot-parking.nxx.my.id"
-#define WS_PORT                 3000
+#define WS_PORT                 80
 #define WS_PATH                 "/ws/esp32"
 #define WS_USE_SSL              false  // Ubah ke true jika pakai HTTPS/Cloudflare Tunnel (port 443)
 #define WS_DEBUG                true   // Tampilkan detail debug DNS/SSL/WebSocket di Serial Monitor
-#define DEVICE_ID               "esp32-parking-01"
+#define DEVICE_ID               "esp32-parking-device"
 
 // ================= PIN DEFINITIONS =================
 // Servos
 #define SERVO_IN_PIN            22
 #define SERVO_EXIT_PIN          23
 
-// I2C Display (OLED SSD1306 128x64)
+// I2C Display (OLED 128x64: SSD1306 0.96" GM009605v4.3 atau SH1106 1.3")
 #define I2C_SDA_PIN             21
 #define I2C_SCL_PIN             19
 #define SCREEN_WIDTH            128
 #define SCREEN_HEIGHT           64
 #define OLED_RESET              -1
 #define OLED_I2C_ADDR           0x3C
+#define OLED_DRIVER_SH1106      false // false untuk 0.96" SSD1306 (GM009605v4.3) / Wokwi; true untuk 1.3" SH1106
+#define OLED_SH1106_COL_OFFSET  2     // Offset kolom jika OLED_DRIVER_SH1106 = true
 
 // HC-SR04 Ultrasonic Sensors (Slot 1 - Slot 3)
 #define TRIG_1                  18
@@ -62,6 +64,8 @@
 // ================= KONFIGURASI GERBANG (SERVO) =================
 #define GATE_CLOSED_ANGLE       0
 #define GATE_OPEN_ANGLE         90
+#define GATE2_CLOSED_ANGLE      90
+#define GATE2_OPEN_ANGLE        0
 #define GATE_MIN_OPEN_MS        1500 // Durasi minimal palang terbuka (ms)
 #define GATE_CLOSE_DELAY_MS     2000 // Jeda setelah IR clear sebelum palang menutup (ms)
 #define FULL_DENY_COOLDOWN_MS   3000 // Cooldown notifikasi penuh saat mobil menunggu di IR1

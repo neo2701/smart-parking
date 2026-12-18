@@ -22,6 +22,8 @@ public:
     wifiWasConnected = false;
     wsStarted = false;
     wsConnected = false;
+    pendingEntryCmd = false;
+    pendingExitCmd = false;
     lastWifiRetryMs = 0;
 
     WiFi.mode(WIFI_STA);
@@ -86,7 +88,7 @@ public:
         "{\"id\":%d,\"occupied\":%s,\"distanceCm\":%ld,\"error\":%s},"
         "{\"id\":%d,\"occupied\":%s,\"distanceCm\":%ld,\"error\":%s}"
       "],"
-      "\"gates\":{\"entry\":\"%s\",\"exit\":\"%s\"},"
+      "\"gates\":{\"entry\":\"%s\",\"exit\":\"%s\",\"entryManual\":%s,\"exitManual\":%s},"
       "\"event\":\"%s\"}",
       DEVICE_ID,
       now,
@@ -98,6 +100,8 @@ public:
       s3.id, s3.occupied ? "true" : "false", s3.lastDistanceCm, s3.sensorError ? "true" : "false",
       entryStatus,
       exitStatus,
+      gates.isEntryManual() ? "true" : "false",
+      gates.isExitManual() ? "true" : "false",
       safeEvent
     );
 
@@ -132,12 +136,30 @@ public:
     return flag;
   }
 
+  bool consumeEntryCommand(bool& openOut) {
+    if (!pendingEntryCmd) return false;
+    pendingEntryCmd = false;
+    openOut = pendingEntryOpen;
+    return true;
+  }
+
+  bool consumeExitCommand(bool& openOut) {
+    if (!pendingExitCmd) return false;
+    pendingExitCmd = false;
+    openOut = pendingExitOpen;
+    return true;
+  }
+
 private:
   WebSocketsClient webSocket;
   bool wifiWasConnected;
   bool wsStarted;
   bool wsConnected;
   bool wsJustConnected = false;
+  bool pendingEntryCmd = false;
+  bool pendingEntryOpen = false;
+  bool pendingExitCmd = false;
+  bool pendingExitOpen = false;
   unsigned long lastWifiRetryMs;
 
   static ParkingNetwork* instance;
@@ -241,6 +263,28 @@ private:
     }
   }
 
+  void handleIncomingText(uint8_t* payload, size_t length) {
+    if (!payload || length == 0) return;
+    char msg[192];
+    size_t copyLen = (length < sizeof(msg) - 1) ? length : (sizeof(msg) - 1);
+    memcpy(msg, payload, copyLen);
+    msg[copyLen] = '\0';
+
+    if (strstr(msg, "\"gate_command\"") == nullptr) return;
+
+    bool isOpen = (strstr(msg, "\"open\"") != nullptr);
+    bool isClose = (strstr(msg, "\"close\"") != nullptr);
+    if (!isOpen && !isClose) return;
+
+    if (strstr(msg, "\"entry\"") != nullptr) {
+      pendingEntryCmd = true;
+      pendingEntryOpen = isOpen;
+    } else if (strstr(msg, "\"exit\"") != nullptr) {
+      pendingExitCmd = true;
+      pendingExitOpen = isOpen;
+    }
+  }
+
   static void onWsEventStatic(WStype_t type, uint8_t* payload, size_t length) {
     if (!instance) return;
     switch (type) {
@@ -275,6 +319,7 @@ private:
         printPayload(payload, length);
         Serial.println();
 #endif
+        instance->handleIncomingText(payload, length);
         break;
 
       case WStype_PING:

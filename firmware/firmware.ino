@@ -62,8 +62,16 @@ void setup() {
 
   display.init();
   sensors.init();
+  display.animateProgress(31, 60, "Cek Sensor...", 450);
+
   gates.init();
+  display.animateProgress(61, 85, "Kalibrasi Gate", 450);
+
   network.init();
+  display.animateProgress(86, 100, "Koneksi WiFi", 450);
+
+  display.animateProgress(100, 100, "Sistem Siap!", 0);
+  delay(450);
 
   Serial.println("[INIT] Sistem siap. Menjalankan loop non-blocking...");
 }
@@ -82,8 +90,16 @@ void loop() {
     sensors.getAvailableCount()
   );
 
-  // 3. Jaga koneksi WiFi & WebSocket
+  // 3. Jaga koneksi WiFi & WebSocket serta proses perintah manual dari web
   network.update(now);
+
+  bool manualOpen = false;
+  if (network.consumeEntryCommand(manualOpen)) {
+    gates.setEntryManual(manualOpen, sensors.isEntryIrBlocked());
+  }
+  if (network.consumeExitCommand(manualOpen)) {
+    gates.setExitManual(manualOpen, sensors.isExitIrBlocked());
+  }
 
   // 4. Deteksi perubahan status atau heartbeat berkala
   bool slotChanged = sensors.consumeSlotChanged();

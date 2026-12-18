@@ -30,7 +30,9 @@ const state = {
   ],
   gates: {
     entry: 'CLOSED',
-    exit: 'CLOSED'
+    exit: 'CLOSED',
+    entryManual: false,
+    exitManual: false
   },
   lastEvent: 'WAITING_DEVICE'
 };
@@ -62,12 +64,20 @@ function formatEventMessage(eventCode, prevSlots, nextSlots) {
       return { message: 'Gerbang masuk dibuka', level: 'info' };
     case 'ENTRY_CLOSED':
       return { message: 'Gerbang masuk ditutup', level: 'info' };
+    case 'ENTRY_MANUAL_OPENED':
+      return { message: 'Gerbang masuk dibuka manual dari web', level: 'info' };
+    case 'ENTRY_MANUAL_CLOSED':
+      return { message: 'Gerbang masuk ditutup manual dari web', level: 'info' };
     case 'ENTRY_DENIED_FULL':
       return { message: 'Kendaraan ditolak di gerbang masuk: parkir penuh', level: 'warn' };
     case 'EXIT_OPENED':
       return { message: 'Gerbang keluar dibuka', level: 'info' };
     case 'EXIT_CLOSED':
       return { message: 'Gerbang keluar ditutup', level: 'info' };
+    case 'EXIT_MANUAL_OPENED':
+      return { message: 'Gerbang keluar dibuka manual dari web', level: 'info' };
+    case 'EXIT_MANUAL_CLOSED':
+      return { message: 'Gerbang keluar ditutup manual dari web', level: 'info' };
     case 'SLOT_UPDATED': {
       const changes = [];
       for (let i = 0; i < nextSlots.length; i++) {
@@ -133,7 +143,9 @@ function handleTelemetry(data) {
   if (data.gates && typeof data.gates === 'object') {
     state.gates = {
       entry: data.gates.entry === 'OPEN' ? 'OPEN' : 'CLOSED',
-      exit: data.gates.exit === 'OPEN' ? 'OPEN' : 'CLOSED'
+      exit: data.gates.exit === 'OPEN' ? 'OPEN' : 'CLOSED',
+      entryManual: Boolean(data.gates.entryManual),
+      exitManual: Boolean(data.gates.exitManual)
     };
   }
 
@@ -170,10 +182,34 @@ app.post('/api/logs/clear', (_req, res) => {
   res.json({ ok: true });
 });
 
+function forwardGateCommand(gate, action) {
+  if (gate !== 'entry' && gate !== 'exit') {
+    return { ok: false, status: 400, error: 'Parameter gate harus entry atau exit' };
+  }
+  if (action !== 'open' && action !== 'close') {
+    return { ok: false, status: 400, error: 'Parameter action harus open atau close' };
+  }
+  if (!esp32Socket || esp32Socket.readyState !== WebSocket.OPEN) {
+    return { ok: false, status: 503, error: 'ESP32 sedang offline' };
+  }
+
+  esp32Socket.send(JSON.stringify({ type: 'gate_command', gate, action }));
+  return { ok: true, status: 200 };
+}
+
 // Endpoint simulasi opsional untuk pengujian tanpa hardware
 app.post('/api/simulate', (req, res) => {
   handleTelemetry(req.body || {});
   res.json({ ok: true, state });
+});
+
+app.post('/api/gate', (req, res) => {
+  const { gate, action } = req.body || {};
+  const result = forwardGateCommand(gate, action);
+  if (!result.ok) {
+    return res.status(result.status).json({ ok: false, error: result.error });
+  }
+  return res.json({ ok: true });
 });
 
 const server = http.createServer(app);
@@ -235,6 +271,20 @@ wssEsp32.on('connection', (ws) => {
 wssWeb.on('connection', (ws) => {
   webClients.add(ws);
   ws.send(JSON.stringify(getSnapshot()));
+
+  ws.on('message', (raw) => {
+    try {
+      const parsed = JSON.parse(raw.toString());
+      if (parsed && parsed.type === 'gate_command') {
+        const result = forwardGateCommand(parsed.gate, parsed.action);
+        if (!result.ok && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'command_error', message: result.error }));
+        }
+      }
+    } catch (_err) {
+      // Abaikan pesan tidak valid dari klien web
+    }
+  });
 
   ws.on('close', () => {
     webClients.delete(ws);

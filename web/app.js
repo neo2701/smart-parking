@@ -12,8 +12,13 @@ const fullAlertCount = document.getElementById('full-alert-count');
 const baysGrid = document.getElementById('bays-grid');
 const entryGateBadge = document.getElementById('entry-gate-badge');
 const entryGateArm = document.getElementById('entry-gate-arm');
+const entryGateBtn = document.getElementById('entry-gate-btn');
 const exitGateBadge = document.getElementById('exit-gate-badge');
 const exitGateArm = document.getElementById('exit-gate-arm');
+const exitGateBtn = document.getElementById('exit-gate-btn');
+
+let activeSocket = null;
+let latestState = null;
 
 const deviceIdEl = document.getElementById('telemetry-device-id');
 const uptimeEl = document.getElementById('telemetry-uptime');
@@ -178,42 +183,53 @@ function setStreamStatus(status) {
   }
 }
 
-function renderGates(gates, fullDenied) {
-  const entryOpen = gates && gates.entry === 'OPEN';
-  const exitOpen = gates && gates.exit === 'OPEN';
-
-  if (entryOpen) {
-    entryGateBadge.className = 'inline-flex items-center mt-1 px-2 py-1 rounded-sm bg-success-container text-on-success-container font-label text-label-sm';
-    entryGateBadge.textContent = 'Terbuka';
-    entryGateArm.className = 'w-12 h-2 rounded-full bg-success transition-transform duration-gate-arm ease-gate-arm origin-left';
-    entryGateArm.style.transform = 'rotate(-36deg)';
-  } else if (fullDenied) {
-    entryGateBadge.className = 'inline-flex items-center mt-1 px-2 py-1 rounded-sm bg-dark-error-container text-dark-on-error-container font-label text-label-sm';
-    entryGateBadge.textContent = 'Ditolak (Penuh)';
-    entryGateArm.className = 'w-12 h-2 rounded-full bg-dark-error transition-transform duration-gate-arm ease-gate-arm origin-left';
-    entryGateArm.style.transform = 'rotate(0deg)';
+function updateSingleGate(isOpen, isManual, isDenied, badgeEl, armEl, btnEl, espOnline) {
+  if (isOpen) {
+    badgeEl.className = 'inline-flex items-center mt-1 px-2 py-1 rounded-sm bg-success-container text-on-success-container font-label text-label-sm';
+    badgeEl.textContent = isManual ? 'Terbuka (Manual)' : 'Terbuka';
+    armEl.className = 'w-12 h-2 rounded-full bg-success transition-transform duration-gate-arm ease-gate-arm origin-left';
+    armEl.style.transform = 'rotate(-36deg)';
+  } else if (isDenied) {
+    badgeEl.className = 'inline-flex items-center mt-1 px-2 py-1 rounded-sm bg-dark-error-container text-dark-on-error-container font-label text-label-sm';
+    badgeEl.textContent = 'Ditolak (Penuh)';
+    armEl.className = 'w-12 h-2 rounded-full bg-dark-error transition-transform duration-gate-arm ease-gate-arm origin-left';
+    armEl.style.transform = 'rotate(0deg)';
   } else {
-    entryGateBadge.className = 'inline-flex items-center mt-1 px-2 py-1 rounded-sm bg-warning-container text-on-warning-container font-label text-label-sm';
-    entryGateBadge.textContent = 'Tertutup';
-    entryGateArm.className = 'w-12 h-2 rounded-full bg-warning transition-transform duration-gate-arm ease-gate-arm origin-left';
-    entryGateArm.style.transform = 'rotate(0deg)';
+    badgeEl.className = 'inline-flex items-center mt-1 px-2 py-1 rounded-sm bg-warning-container text-on-warning-container font-label text-label-sm';
+    badgeEl.textContent = 'Tertutup';
+    armEl.className = 'w-12 h-2 rounded-full bg-warning transition-transform duration-gate-arm ease-gate-arm origin-left';
+    armEl.style.transform = 'rotate(0deg)';
   }
 
-  if (exitOpen) {
-    exitGateBadge.className = 'inline-flex items-center mt-1 px-2 py-1 rounded-sm bg-success-container text-on-success-container font-label text-label-sm';
-    exitGateBadge.textContent = 'Terbuka';
-    exitGateArm.className = 'w-12 h-2 rounded-full bg-success transition-transform duration-gate-arm ease-gate-arm origin-left';
-    exitGateArm.style.transform = 'rotate(-36deg)';
+  btnEl.disabled = !espOnline;
+  btnEl.title = espOnline ? '' : 'ESP32 sedang offline';
+  const iconEl = btnEl.querySelector('.material-symbols-outlined');
+  const labelEl = btnEl.querySelector('[data-role="btn-label"]');
+
+  if (isOpen) {
+    btnEl.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-sm bg-warning-container text-on-warning-container border border-warning/40 hover:brightness-110 font-label text-label-md transition-all duration-state-change ease-state-change disabled:opacity-40 disabled:cursor-not-allowed';
+    iconEl.textContent = 'lock';
+    labelEl.textContent = 'Tutup';
   } else {
-    exitGateBadge.className = 'inline-flex items-center mt-1 px-2 py-1 rounded-sm bg-warning-container text-on-warning-container font-label text-label-sm';
-    exitGateBadge.textContent = 'Tertutup';
-    exitGateArm.className = 'w-12 h-2 rounded-full bg-warning transition-transform duration-gate-arm ease-gate-arm origin-left';
-    exitGateArm.style.transform = 'rotate(0deg)';
+    btnEl.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-sm bg-dark-primary-container text-dark-on-primary-container border border-dark-primary/40 hover:brightness-110 font-label text-label-md transition-all duration-state-change ease-state-change disabled:opacity-40 disabled:cursor-not-allowed';
+    iconEl.textContent = 'lock_open';
+    labelEl.textContent = 'Buka';
   }
+}
+
+function renderGates(gates, fullDenied, espOnline) {
+  const entryOpen = Boolean(gates && gates.entry === 'OPEN');
+  const exitOpen = Boolean(gates && gates.exit === 'OPEN');
+  const entryManual = Boolean(gates && gates.entryManual);
+  const exitManual = Boolean(gates && gates.exitManual);
+
+  updateSingleGate(entryOpen, entryManual, Boolean(fullDenied), entryGateBadge, entryGateArm, entryGateBtn, espOnline);
+  updateSingleGate(exitOpen, exitManual, false, exitGateBadge, exitGateArm, exitGateBtn, espOnline);
 }
 
 function renderState(state) {
   if (!state) return;
+  latestState = state;
 
   setIotStatus(state);
 
@@ -232,7 +248,7 @@ function renderState(state) {
   fullAlertCount.textContent = `${available} / ${total} tersedia`;
 
   renderSlots(state.slots || []);
-  renderGates(state.gates, state.fullDenied);
+  renderGates(state.gates, state.fullDenied, Boolean(state.online));
 
   deviceIdEl.textContent = state.device || 'esp32-parking-01';
   uptimeEl.textContent = state.online ? formatDuration(state.uptimeMs) : '--:--:--';
@@ -306,6 +322,7 @@ function prependLog(entry) {
 function connectWebSocket() {
   setStreamStatus('connecting');
   const socket = new WebSocket(`${wsProtocol}//${window.location.host}/ws/web`);
+  activeSocket = socket;
 
   socket.addEventListener('open', () => {
     setStreamStatus('connected');
@@ -320,6 +337,12 @@ function connectWebSocket() {
       } else if (payload.type === 'update') {
         renderState(payload.state);
         if (payload.log) prependLog(payload.log);
+      } else if (payload.type === 'command_error') {
+        prependLog({
+          timestamp: new Date().toISOString(),
+          message: payload.message || 'Gagal mengirim perintah gerbang',
+          level: 'error'
+        });
       }
     } catch (err) {
       console.error('Gagal memproses pesan WebSocket:', err);
@@ -327,6 +350,7 @@ function connectWebSocket() {
   });
 
   socket.addEventListener('close', () => {
+    if (activeSocket === socket) activeSocket = null;
     setStreamStatus('disconnected');
     setTimeout(connectWebSocket, 2500);
   });
@@ -335,6 +359,38 @@ function connectWebSocket() {
     socket.close();
   });
 }
+
+async function sendGateCommand(gate) {
+  if (!latestState || !latestState.online) return;
+  const isOpen = latestState.gates && latestState.gates[gate] === 'OPEN';
+  const action = isOpen ? 'close' : 'open';
+
+  if (activeSocket && activeSocket.readyState === WebSocket.OPEN) {
+    activeSocket.send(JSON.stringify({ type: 'gate_command', gate, action }));
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/gate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ gate, action })
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      prependLog({
+        timestamp: new Date().toISOString(),
+        message: data.error || 'Gagal mengirim perintah gerbang',
+        level: 'error'
+      });
+    }
+  } catch (err) {
+    console.error('Gagal mengirim perintah gerbang:', err);
+  }
+}
+
+entryGateBtn.addEventListener('click', () => sendGateCommand('entry'));
+exitGateBtn.addEventListener('click', () => sendGateCommand('exit'));
 
 clearLogBtn.addEventListener('click', async () => {
   try {
